@@ -47,6 +47,8 @@ from pymc.distributions import Dirichlet
 from pymc.logprob.basic import conditional_logp
 from tests.distributions.test_multivariate import dirichlet_logpdf
 
+pytestmark = pytest.mark.filterwarnings("error")
+
 
 def test_specify_shape_logprob():
     # 1. Create graph using SpecifyShape
@@ -78,14 +80,16 @@ def test_specify_shape_logprob():
 
 
 def test_assert_logprob():
-    rv = pt.random.normal()
+    _, rv = pt.random.normal(rng=pt.random.shared_rng(seed=None), return_next_rng=True)
     assert_op = Assert("Test assert")
     # Example: Add assert that rv must be positive
     assert_rv = assert_op(rv, rv > 0)
     assert_rv.name = "assert_rv"
 
     assert_vv = assert_rv.clone()
-    assert_logp = conditional_logp({assert_rv: assert_vv})[assert_vv]
+    # The Assert op keeps the RV in the logp graph by design, so conditional_logp
+    # would warn about it; silence that expected warning for this test.
+    assert_logp = conditional_logp({assert_rv: assert_vv}, warn_rvs=False)[assert_vv]
 
     # Check valid value is correct and doesn't raise
     # Since here the value to the rv satisfies the condition, no error is raised.
