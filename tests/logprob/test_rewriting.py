@@ -35,6 +35,7 @@
 #   SOFTWARE.
 
 import pytensor.tensor as pt
+import pytest
 
 from pytensor.graph import ancestors
 from pytensor.graph.rewriting.basic import in2out
@@ -49,6 +50,8 @@ from pymc.logprob.basic import conditional_logp
 from pymc.logprob.rewriting import cleanup_ir, local_lift_DiracDelta
 from pymc.logprob.transform_value import TransformedValue, TransformValuesRewrite
 from pymc.logprob.utils import DiracDelta, dirac_delta
+
+pytestmark = pytest.mark.filterwarnings("error")
 
 
 def test_local_lift_DiracDelta():
@@ -92,7 +95,9 @@ def test_local_remove_DiracDelta():
 
 
 def test_local_remove_TransformedVariable():
-    p_rv = pt.random.beta(1, 1, name="p")
+    _, p_rv = pt.random.beta(
+        1, 1, name="p", rng=pt.random.shared_rng(seed=None), return_next_rng=True
+    )
     p_vv = p_rv.clone()
 
     tr = TransformValuesRewrite({p_vv: logodds})
